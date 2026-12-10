@@ -2,3 +2,4 @@
 /app_debug
 /app_release
 *.dSYM/
+/assets/shaders/compiled/

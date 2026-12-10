@@ -40,8 +40,8 @@ check: ## Type check and vet the Odin code
 examples: ## List the available examples
 	@sed -n '/^Example :: enum {/,/^}/{s/[[:space:]]*\([A-Za-z]*\),/\1/p;}' main.odin
 
-clean: ## Remove build artifacts
-	rm -rf $(APP) $(APP_DEBUG) $(APP_RELEASE) *.dSYM
+clean: ## Remove build artifacts and compiled shaders
+	rm -rf $(APP) $(APP_DEBUG) $(APP_RELEASE) *.dSYM assets/shaders/compiled
 
 $(APP): $(ODIN_SOURCES)
 	odin build . -out:$@

@@ -33,10 +33,11 @@ make run EXAMPLE=TexturedModel    # ... or pick one by name
 make run-debug EXAMPLE=Quad       # same, using a debug build
 make shaders                      # compile all shaders
 make check                        # type check and vet
-make clean                        # remove build artifacts
+make clean                        # remove build artifacts and compiled shaders
 ```
 
-The built binary takes the example name as its only argument, e.g. `./app TexturedQuad`.
+The built binary takes the example name as its only argument, e.g. `./app TexturedQuad`. Compiled shaders are not
+committed, so run `make shaders` first if you launch the binary directly.
 
 ## License
 
