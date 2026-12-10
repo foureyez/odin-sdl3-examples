@@ -1,26 +1,18 @@
 package examples
 
 import "core:log"
-import "core:mem"
 import sdl "vendor:sdl3"
-
 
 textured_quad :: proc() {
 	vert_shader := load_shader(ctx.device, "texturedquad.vert", 0, 0, 0, 0)
-	assert(vert_shader != nil)
-
 	frag_shader := load_shader(ctx.device, "texturedquad.frag", 1, 0, 0, 0)
-	assert(frag_shader != nil)
-
-	// Load the image
-	image_data := load_image("ravioli.bmp", 4)
-	assert(image_data != nil)
+	assert(vert_shader != nil && frag_shader != nil)
 
 	color_target_descriptions := [1]sdl.GPUColorTargetDescription{{format = sdl.GetGPUSwapchainTextureFormat(ctx.device, ctx.window)}}
 
 	vertex_attributes := [2]sdl.GPUVertexAttribute {
-		{location = 0, offset = 0, buffer_slot = 0, format = .FLOAT3},
-		{location = 1, offset = size_of([3]f32), buffer_slot = 0, format = .FLOAT2},
+		{location = 0, offset = u32(offset_of(PositionTextureVertex, position)), buffer_slot = 0, format = .FLOAT3},
+		{location = 1, offset = u32(offset_of(PositionTextureVertex, uv)), buffer_slot = 0, format = .FLOAT2},
 	}
 
 	vertex_buffer_descriptions := [1]sdl.GPUVertexBufferDescription {
@@ -45,25 +37,14 @@ textured_quad :: proc() {
 	}
 
 	ctx.graphics_pipeline = sdl.CreateGPUGraphicsPipeline(ctx.device, pipeline_create_info)
+	sdl.ReleaseGPUShader(ctx.device, vert_shader)
+	sdl.ReleaseGPUShader(ctx.device, frag_shader)
 	if ctx.graphics_pipeline == nil {
 		log.errorf("unable to create graphics pipeline, error: %s", sdl.GetError())
 		return
 	}
 
-	sdl.ReleaseGPUShader(ctx.device, vert_shader)
-	sdl.ReleaseGPUShader(ctx.device, frag_shader)
-
-	ctx.sampler = sdl.CreateGPUSampler(
-		ctx.device,
-		sdl.GPUSamplerCreateInfo {
-			min_filter = .NEAREST,
-			mag_filter = .NEAREST,
-			mipmap_mode = .NEAREST,
-			address_mode_u = .REPEAT,
-			address_mode_v = .REPEAT,
-			address_mode_w = .REPEAT,
-		},
-	)
+	ctx.sampler = create_nearest_repeat_sampler()
 
 	vertices := []PositionTextureVertex {
 		{position = {-0.5, 0.5, 0}, uv = {0, 0}},
@@ -71,100 +52,22 @@ textured_quad :: proc() {
 		{position = {0.5, -0.5, 0}, uv = {1, 1}},
 		{position = {-0.5, -0.5, 0}, uv = {0, 1}},
 	}
-	vbuffer_size := size_of(PositionTextureVertex) * len(vertices)
-	ctx.vertex_buffer = sdl.CreateGPUBuffer(ctx.device, sdl.GPUBufferCreateInfo{usage = {.VERTEX}, size = u32(vbuffer_size)})
-	sdl.SetGPUBufferName(ctx.device, ctx.vertex_buffer, "VertexBuffer")
-
 	indices := []u16{0, 1, 2, 0, 2, 3}
-	ibuffer_size := size_of(u16) * len(indices)
-	ctx.index_buffer = sdl.CreateGPUBuffer(ctx.device, sdl.GPUBufferCreateInfo{usage = {.INDEX}, size = u32(ibuffer_size)})
-	sdl.SetGPUBufferName(ctx.device, ctx.index_buffer, "IndexBuffer")
-
-	tex_size: int = int(image_data.w) * int(image_data.h) * 4
-	ctx.texture = sdl.CreateGPUTexture(
-		ctx.device,
-		sdl.GPUTextureCreateInfo {
-			type = .D2,
-			format = .R8G8B8A8_UNORM,
-			width = u32(image_data.w),
-			height = u32(image_data.h),
-			layer_count_or_depth = 1,
-			num_levels = 1,
-			usage = {.SAMPLER},
-		},
-	)
-	sdl.SetGPUTextureName(ctx.device, ctx.texture, "RavioliTex")
-
-
-	buffer_transfer_buffer := sdl.CreateGPUTransferBuffer(
-		ctx.device,
-		sdl.GPUTransferBufferCreateInfo{usage = .UPLOAD, size = u32(vbuffer_size + ibuffer_size)},
-	)
-
-	// Copy vertices to transfer buffer
-	buffer_transfer_ptr := sdl.MapGPUTransferBuffer(ctx.device, buffer_transfer_buffer, false) // Get mapped pointer to the transfer buffer
-	mem.copy(buffer_transfer_ptr, raw_data(vertices), vbuffer_size)
-
-	// Copy indices to transfer buffer
-	index_buffer_transfer_ptr := mem.ptr_offset(cast(^u8)buffer_transfer_ptr, vbuffer_size) // Offset the mapped pointer by size of vertex buffer size
-	mem.copy(index_buffer_transfer_ptr, raw_data(indices), ibuffer_size)
-
-	sdl.UnmapGPUTransferBuffer(ctx.device, buffer_transfer_buffer) // Unmap transfer bufffer
-
-	// Copy image to texture transfer buffer
-	texture_transfer_buffer := sdl.CreateGPUTransferBuffer(ctx.device, sdl.GPUTransferBufferCreateInfo{usage = .UPLOAD, size = u32(tex_size)})
-	texture_transfer_ptr := sdl.MapGPUTransferBuffer(ctx.device, texture_transfer_buffer, false) // Get mapped pointer to the transfer buffer
-	mem.copy(texture_transfer_ptr, image_data.pixels, tex_size)
-
-
-	// Upload the data from transfer buffers to the gpu buffers 
-	upload_command_buffer := sdl.AcquireGPUCommandBuffer(ctx.device)
-	copy_pass := sdl.BeginGPUCopyPass(upload_command_buffer)
-
-	sdl.UploadToGPUBuffer(
-		copy_pass,
-		sdl.GPUTransferBufferLocation{transfer_buffer = buffer_transfer_buffer},
-		sdl.GPUBufferRegion{buffer = ctx.vertex_buffer, size = u32(vbuffer_size)},
-		false,
-	)
-
-	sdl.UploadToGPUBuffer(
-		copy_pass,
-		sdl.GPUTransferBufferLocation{transfer_buffer = buffer_transfer_buffer, offset = u32(vbuffer_size)},
-		sdl.GPUBufferRegion{buffer = ctx.index_buffer, size = u32(ibuffer_size)},
-		false,
-	)
-
-	sdl.UploadToGPUTexture(
-		copy_pass,
-		sdl.GPUTextureTransferInfo{transfer_buffer = texture_transfer_buffer},
-		sdl.GPUTextureRegion{texture = ctx.texture, w = u32(image_data.w), h = u32(image_data.h), d = 1},
-		false,
-	)
-
-	sdl.EndGPUCopyPass(copy_pass)
-	if !sdl.SubmitGPUCommandBuffer(upload_command_buffer) {
-		log.errorf("unable to copy from transfer to vertex buffer, err: %s", sdl.GetError())
+	if !upload_mesh(vertices, indices) {
 		return
 	}
 
-	sdl.DestroySurface(image_data)
-	sdl.ShowWindow(ctx.window)
+	image := load_image("ravioli.bmp")
+	if image == nil {
+		return
+	}
+	texture_uploaded := upload_texture(image.pixels, image.w, image.h, "RavioliTex")
+	sdl.DestroySurface(image)
+	if !texture_uploaded {
+		return
+	}
 
-	sdl.ReleaseGPUTransferBuffer(ctx.device, buffer_transfer_buffer)
-	sdl.ReleaseGPUTransferBuffer(ctx.device, texture_transfer_buffer)
-
-
-	is_running := true
-	event: sdl.Event
-
-	for is_running {
-		for sdl.PollEvent(&event) {
-			#partial switch event.type {
-			case .QUIT:
-				is_running = false
-			}
-		}
+	for handle_events() {
 		command_buffer := sdl.AcquireGPUCommandBuffer(ctx.device)
 		if command_buffer == nil {
 			log.errorf("unable to acquire command buffer: %s", sdl.GetError())
@@ -172,7 +75,7 @@ textured_quad :: proc() {
 		}
 
 		swapchain_texture: ^sdl.GPUTexture
-		if sdl.WaitAndAcquireGPUSwapchainTexture(command_buffer, ctx.window, &swapchain_texture, nil, nil) {
+		if sdl.WaitAndAcquireGPUSwapchainTexture(command_buffer, ctx.window, &swapchain_texture, nil, nil) && swapchain_texture != nil {
 			color_target_info := sdl.GPUColorTargetInfo {
 				texture     = swapchain_texture,
 				clear_color = sdl.FColor{0.2, 0.2, 0.2, 1},
@@ -185,13 +88,13 @@ textured_quad :: proc() {
 			// sdl.SetGPUViewport(render_pass, viewport)
 			// sdl.SetGPUScissor(render_pass, scissor_rect)
 
-			vertex_bindings := []sdl.GPUBufferBinding{{buffer = ctx.vertex_buffer}}
-			sdl.BindGPUVertexBuffers(render_pass, 0, raw_data(vertex_bindings), u32(len(vertex_bindings)))
+			vertex_binding := sdl.GPUBufferBinding{buffer = ctx.vertex_buffer}
+			sdl.BindGPUVertexBuffers(render_pass, 0, &vertex_binding, 1)
 			sdl.BindGPUIndexBuffer(render_pass, sdl.GPUBufferBinding{buffer = ctx.index_buffer}, ._16BIT)
-			sampler_bindings := []sdl.GPUTextureSamplerBinding{{texture = ctx.texture, sampler = ctx.sampler}}
-			sdl.BindGPUFragmentSamplers(render_pass, 0, raw_data(sampler_bindings), u32(len(sampler_bindings)))
+			sampler_binding := sdl.GPUTextureSamplerBinding{texture = ctx.texture, sampler = ctx.sampler}
+			sdl.BindGPUFragmentSamplers(render_pass, 0, &sampler_binding, 1)
 
-			sdl.DrawGPUIndexedPrimitives(render_pass, 6, 1, 0, 0, 0)
+			sdl.DrawGPUIndexedPrimitives(render_pass, u32(len(indices)), 1, 0, 0, 0)
 			sdl.EndGPURenderPass(render_pass)
 		}
 
@@ -199,19 +102,5 @@ textured_quad :: proc() {
 			log.errorf("unable to submit command buffer: %s", sdl.GetError())
 			return
 		}
-	}
-}
-
-destroy_textured_quad :: proc() {
-	if ctx.window != nil {
-		sdl.DestroyWindow(ctx.window)
-	}
-
-	if ctx.graphics_pipeline != nil {
-		sdl.ReleaseGPUGraphicsPipeline(ctx.device, ctx.graphics_pipeline)
-	}
-
-	if ctx.device != nil {
-		sdl.DestroyGPUDevice(ctx.device)
 	}
 }

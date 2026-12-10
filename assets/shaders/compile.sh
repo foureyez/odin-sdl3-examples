@@ -1,23 +1,22 @@
-# Requires shadercross CLI installed from SDL_shadercross
-for filename in *.vert.glsl; do
-    if [ -f "$filename" ]; then
-        glslang "$filename" -V -o "compiled/${filename/.glsl/.spv}"
-        spirv-cross --msl "compiled/${filename/.glsl/.spv}" --output "compiled/${filename/.glsl/.msl}"
-        # shadercross "$filename" -o "compiled/DXIL/${filename/.hlsl/.dxil}"
-    fi
-done
+#!/usr/bin/env bash
+# Compiles every assets/shaders/<name>.slang into compiled/<name>.{vert,frag}.{spv,msl}.
+# Each .slang file must define a `vertexMain` and a `fragmentMain` entry point.
+# Requires `slangc` from https://github.com/shader-slang/slang on PATH.
+set -euo pipefail
 
-for filename in *.frag.glsl; do
-    if [ -f "$filename" ]; then
-        glslang "$filename" -V -o "compiled/${filename/.glsl/.spv}"
-        spirv-cross --msl "compiled/${filename/.glsl/.spv}" --output "compiled/${filename/.glsl/.msl}"
-        # shadercross "$filename" -o "compiled/DXIL/${filename/.hlsl/.dxil}"
-    fi
-done
+cd "$(dirname "$0")"
+mkdir -p compiled
 
-# for filename in *.comp.hlsl; do
-#     if [ -f "$filename" ]; then
-#         shadercross "$filename" -o "../Compiled/SPIRV/${filename/.hlsl/.spv}"
-#         shadercross "$filename" -o "../Compiled/DXIL/${filename/.hlsl/.dxil}"
-#     fi
-# done
+# Odin matrices are column-major in memory
+SLANG_FLAGS=(-matrix-layout-column-major -fvk-use-entrypoint-name -warnings-as-errors all)
+
+for source in *.slang; do
+    name="${source%.slang}"
+    echo "compiling $source"
+    for stage in vertex fragment; do
+        entry="${stage}Main"
+        out="compiled/$name.${stage:0:4}"
+        slangc "$source" "${SLANG_FLAGS[@]}" -entry "$entry" -stage "$stage" -target spirv -o "$out.spv"
+        slangc "$source" "${SLANG_FLAGS[@]}" -entry "$entry" -stage "$stage" -target metal -o "$out.msl"
+    done
+done

@@ -1,18 +1,53 @@
-build:
-	odin build . -out:app
+APP         := app
+APP_DEBUG   := app_debug
+APP_RELEASE := app_release
+EXAMPLE     ?= UboQuad
 
-build-debug:
-	odin build . -debug -out:app_debug
+ODIN_SOURCES := $(wildcard *.odin examples/*.odin)
 
-build-release:
-	odin build . -o:aggressive -out:app
+.DEFAULT_GOAL := help
+.PHONY: help build debug release run run-debug run-release shaders check examples clean
 
-check:
-	odin strip-semicolon . -collection:deps=deps 
-	odin check . -collection:engine=engine
+help: ## Show this help
+	@echo "Usage: make <target> [EXAMPLE=<name>]"
+	@echo
+	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@echo
+	@echo "Examples (default: $(EXAMPLE)):"
+	@$(MAKE) --no-print-directory examples | sed 's/^/  /'
 
-doc:
-	odin doc . 
+build: $(APP) ## Build the app
 
-run:
-	odin run . -out:app
+debug: $(APP_DEBUG) ## Build the app with debug info
+
+release: $(APP_RELEASE) ## Build the app with aggressive optimizations
+
+run: $(APP) shaders ## Run an example, e.g. make run EXAMPLE=TexturedModel
+	./$(APP) $(EXAMPLE)
+
+run-debug: $(APP_DEBUG) shaders ## Run an example from the debug build
+	./$(APP_DEBUG) $(EXAMPLE)
+
+run-release: $(APP_RELEASE) shaders ## Run an example from the release build
+	./$(APP_RELEASE) $(EXAMPLE)
+
+shaders: ## Compile all .slang shaders to SPIR-V and MSL
+	assets/shaders/compile.sh
+
+check: ## Type check and vet the Odin code
+	odin check . -vet -strict-style
+
+examples: ## List the available examples
+	@sed -n '/^Example :: enum {/,/^}/{s/[[:space:]]*\([A-Za-z]*\),/\1/p;}' main.odin
+
+clean: ## Remove build artifacts
+	rm -rf $(APP) $(APP_DEBUG) $(APP_RELEASE) *.dSYM
+
+$(APP): $(ODIN_SOURCES)
+	odin build . -out:$@
+
+$(APP_DEBUG): $(ODIN_SOURCES)
+	odin build . -debug -out:$@
+
+$(APP_RELEASE): $(ODIN_SOURCES)
+	odin build . -o:aggressive -out:$@

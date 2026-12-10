@@ -1,17 +1,28 @@
 #include <metal_stdlib>
-#include <simd/simd.h>
-
+#include <metal_math>
+#include <metal_texture>
 using namespace metal;
 
-struct main0_out
+#line 6 "quad.slang"
+struct pixelOutput_0
 {
-    float4 color [[color(0)]];
+    float4 output_0 [[color(0)]];
 };
 
-fragment main0_out main0()
+
+#line 6
+struct pixelInput_0
 {
-    main0_out out = {};
-    out.color = float4(1.0, 0.0, 0.0, 1.0);
-    return out;
+    float4 color_0 [[user(COLOR)]];
+};
+
+
+#line 20
+[[fragment]] pixelOutput_0 fragmentMain(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]])
+{
+
+#line 20
+    pixelOutput_0 _S2 = { float4(1.0, 0.0, 0.0, 1.0) };
+    return _S2;
 }
 

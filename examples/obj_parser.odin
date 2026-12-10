@@ -1,7 +1,6 @@
 package examples
 
 import "core:fmt"
-import "core:log"
 import "core:os"
 import "core:strconv"
 import "core:strings"
@@ -16,42 +15,39 @@ ObjData :: struct {
 	faces:     []ObjFaceIndex,
 }
 
+// Zero-based indices into the `ObjData` arrays for one corner of a triangle.
 ObjFaceIndex :: struct {
 	pos:    uint,
 	normal: uint,
 	uv:     uint,
 }
 
+// Parses a triangulated OBJ file from assets/models. Faces must specify position, uv and normal indices (`f v/vt/vn ...`).
+// Free the result with `obj_destroy`.
 obj_load :: proc(filename: string) -> ObjData {
-	data, ok := os.read_entire_file_from_filename(fmt.tprintf("assets/models/%s", filename));assert(ok)
-	defer delete(data)
-
-	input_string := string(data)
+	path := fmt.tprintf("assets/models/%s", filename)
+	data, err := os.read_entire_file(path, context.temp_allocator)
+	fmt.assertf(err == nil, "unable to read model: %s, error: %v", path, err)
 
 	positions := make([dynamic]vec3)
 	normals := make([dynamic]vec3)
 	uvs := make([dynamic]vec2)
 	faces := make([dynamic]ObjFaceIndex)
 
-	for line in strings.split_lines_iterator(&input_string) {
-		if len(line) == 0 do continue
+	input := string(data)
+	for line in strings.split_lines_iterator(&input) {
+		rest := line
+		keyword := strings.fields_iterator(&rest) or_continue
 
-		switch line[0] {
-		case 'v':
-			switch line[1] {
-			case ' ':
-				pos := parse_vec3(line[2:])
-				append(&positions, pos)
-			case 'n':
-				normal := parse_vec3(line[3:])
-				append(&normals, normal)
-			case 't':
-				uv := parse_uv(line[3:])
-				append(&uvs, uv)
-			}
-		case 'f':
-			indices := parse_face(line[2:])
-			append_elems(&faces, indices[0], indices[1], indices[2])
+		switch keyword {
+		case "v":
+			append(&positions, vec3{parse_f32(&rest), parse_f32(&rest), parse_f32(&rest)})
+		case "vn":
+			append(&normals, vec3{parse_f32(&rest), parse_f32(&rest), parse_f32(&rest)})
+		case "vt":
+			append(&uvs, vec2{parse_f32(&rest), parse_f32(&rest)})
+		case "f":
+			append(&faces, parse_face_index(&rest), parse_face_index(&rest), parse_face_index(&rest))
 		}
 	}
 
@@ -65,49 +61,46 @@ obj_destroy :: proc(obj: ObjData) {
 	delete(obj.faces)
 }
 
-extract_separated :: proc(s: ^string, sep: byte) -> string {
-	sub, ok := strings.split_by_byte_iterator(s, sep)
-	assert(ok)
-	return sub
-}
+// Flattens the faces into one vertex per face corner with a matching sequential index buffer. Caller owns both slices.
+obj_to_mesh :: proc(obj: ObjData) -> (vertices: []PositionTextureVertex, indices: []u16) {
+	assert(len(obj.faces) <= int(max(u16)) + 1, "model has too many vertices for a 16-bit index buffer")
 
-parse_f32 :: proc(s: string) -> f32 {
-	res, ok := strconv.parse_f32(s)
-	assert(ok)
-	return res
-}
-
-parse_uint :: proc(s: string) -> uint {
-	res, ok := strconv.parse_uint(s)
-	assert(ok)
-	return res
-}
-
-parse_vec3 :: proc(s: string) -> vec3 {
-	s := s
-	x := parse_f32(extract_separated(&s, ' '))
-	y := parse_f32(extract_separated(&s, ' '))
-	z := parse_f32(extract_separated(&s, ' '))
-	return {x, y, z}
-}
-
-parse_uv :: proc(s: string) -> vec2 {
-	s := s
-	u := parse_f32(extract_separated(&s, ' '))
-	v := parse_f32(extract_separated(&s, ' '))
-	return {u, v}
-}
-
-parse_face :: proc(s: string) -> [3]ObjFaceIndex {
-	s := s
-	return {parse_face_index(extract_separated(&s, ' ')), parse_face_index(extract_separated(&s, ' ')), parse_face_index(extract_separated(&s, ' '))}
-}
-
-parse_face_index :: proc(s: string) -> ObjFaceIndex {
-	s := s
-	return {
-		pos = parse_uint(extract_separated(&s, '/')) - 1,
-		uv = parse_uint(extract_separated(&s, '/')) - 1,
-		normal = parse_uint(extract_separated(&s, '/')) - 1,
+	vertices = make([]PositionTextureVertex, len(obj.faces))
+	indices = make([]u16, len(obj.faces))
+	for face, i in obj.faces {
+		uv := obj.uvs[face.uv]
+		vertices[i] = {
+			position = obj.positions[face.pos],
+			uv       = {uv.x, 1 - uv.y}, // OBJ uv origin is bottom-left, textures are top-left
+		}
+		indices[i] = u16(i)
 	}
+	return
+}
+
+// Parses the next whitespace separated field in `s` as an f32.
+parse_f32 :: proc(s: ^string) -> f32 {
+	field, ok := strings.fields_iterator(s)
+	assert(ok, "unexpected end of line")
+	value: f32
+	value, ok = strconv.parse_f32(field)
+	fmt.assertf(ok, "invalid float: %q", field)
+	return value
+}
+
+// Parses the next whitespace separated `v/vt/vn` field in `s`, converting the 1-based indices to 0-based.
+parse_face_index :: proc(s: ^string) -> ObjFaceIndex {
+	field, ok := strings.fields_iterator(s)
+	assert(ok, "unexpected end of line")
+
+	next_index :: proc(s: ^string) -> uint {
+		part, ok := strings.split_by_byte_iterator(s, '/')
+		fmt.assertf(ok, "face must be in the form v/vt/vn")
+		value: uint
+		value, ok = strconv.parse_uint(part)
+		fmt.assertf(ok && value > 0, "invalid face index: %q", part)
+		return value - 1
+	}
+
+	return {pos = next_index(&field), uv = next_index(&field), normal = next_index(&field)}
 }

@@ -1,22 +1,48 @@
 #include <metal_stdlib>
-#include <simd/simd.h>
-
+#include <metal_math>
+#include <metal_texture>
 using namespace metal;
 
-struct main0_out
+#line 90 "core"
+struct pixelOutput_0
 {
-    float4 color [[color(0)]];
+    float4 output_0 [[color(0)]];
 };
 
-struct main0_in
+
+#line 90
+struct pixelInput_0
 {
-    float2 uv [[user(locn0)]];
+    float2 uv_0 [[user(TEXCOORD)]];
 };
 
-fragment main0_out main0(main0_in in [[stage_in]], texture2d<float> tex [[texture(0)]], sampler texSmplr [[sampler(0)]])
+
+#line 90
+struct KernelContext_0
 {
-    main0_out out = {};
-    out.color = tex.sample(texSmplr, in.uv) * float4(1.0);
-    return out;
+    texture2d<float, access::sample> tex_texture_0;
+    sampler tex_sampler_0;
+};
+
+
+#line 23 "texturedquad.slang"
+[[fragment]] pixelOutput_0 fragmentMain(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]], texture2d<float, access::sample> tex_texture_1 [[texture(0)]], sampler tex_sampler_1 [[sampler(0)]])
+{
+
+#line 23
+    thread KernelContext_0 kernelContext_0;
+
+#line 23
+    (&kernelContext_0)->tex_texture_0 = tex_texture_1;
+
+#line 23
+    (&kernelContext_0)->tex_sampler_0 = tex_sampler_1;
+    ;
+
+#line 24
+    pixelOutput_0 _S2 = { (((&kernelContext_0)->tex_texture_0).sample(((&kernelContext_0)->tex_sampler_0), (_S1.uv_0))) };
+
+#line 24
+    return _S2;
 }
 

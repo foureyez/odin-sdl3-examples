@@ -1,22 +1,28 @@
 #include <metal_stdlib>
-#include <simd/simd.h>
-
+#include <metal_math>
+#include <metal_texture>
 using namespace metal;
 
-struct main0_out
+#line 13 "uboquad.slang"
+struct pixelOutput_0
 {
-    float4 outColor [[color(0)]];
+    float4 output_0 [[color(0)]];
 };
 
-struct main0_in
+
+#line 13
+struct pixelInput_0
 {
-    float4 color [[user(locn0)]];
+    float4 color_0 [[user(COLOR)]];
 };
 
-fragment main0_out main0(main0_in in [[stage_in]])
+
+#line 27
+[[fragment]] pixelOutput_0 fragmentMain(pixelInput_0 _S1 [[stage_in]], float4 position_0 [[position]])
 {
-    main0_out out = {};
-    out.outColor = in.color;
-    return out;
+
+#line 27
+    pixelOutput_0 _S2 = { _S1.color_0 };
+    return _S2;
 }
 

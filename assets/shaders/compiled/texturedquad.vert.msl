@@ -1,25 +1,51 @@
 #include <metal_stdlib>
-#include <simd/simd.h>
-
+#include <metal_math>
+#include <metal_texture>
 using namespace metal;
 
-struct main0_out
+#line 4 "texturedquad.slang"
+struct vertexMain_Result_0
 {
-    float2 ouv [[user(locn0)]];
-    float4 gl_Position [[position]];
+    float4 position_0 [[position]];
+    float2 uv_0 [[user(TEXCOORD)]];
 };
 
-struct main0_in
+
+#line 4
+struct vertexInput_0
 {
-    float3 position [[attribute(0)]];
-    float2 uv [[attribute(1)]];
+    float3 position_1 [[attribute(0)]];
+    float2 uv_1 [[attribute(1)]];
 };
 
-vertex main0_out main0(main0_in in [[stage_in]])
+
+#line 9
+struct VertexOutput_0
 {
-    main0_out out = {};
-    out.gl_Position = float4(in.position, 1.0);
-    out.ouv = in.uv;
-    return out;
+    float4 position_2;
+    float2 uv_2;
+};
+
+
+#line 9
+[[vertex]] vertexMain_Result_0 vertexMain(vertexInput_0 _S1 [[stage_in]])
+{
+
+#line 16
+    thread VertexOutput_0 output_0;
+    (&output_0)->position_2 = float4(_S1.position_1, 1.0);
+    (&output_0)->uv_2 = _S1.uv_1;
+
+#line 18
+    thread vertexMain_Result_0 _S2;
+
+#line 18
+    (&_S2)->position_0 = output_0.position_2;
+
+#line 18
+    (&_S2)->uv_0 = output_0.uv_2;
+
+#line 18
+    return _S2;
 }
 

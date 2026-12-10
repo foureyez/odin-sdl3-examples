@@ -1,31 +1,24 @@
 #include <metal_stdlib>
-#include <simd/simd.h>
-
+#include <metal_math>
+#include <metal_texture>
 using namespace metal;
 
-struct main0_out
+#line 1 "triangle.slang"
+constant array<float2, int(3)> POSITIONS_0 = { float2(-0.5, -0.5), float2(0.0, 0.5), float2(0.5, -0.5) };
+
+
+struct vertexOutput_0
 {
-    float4 gl_Position [[position]];
+    float4 output_0 [[position]];
 };
 
-vertex main0_out main0(uint gl_VertexIndex [[vertex_id]])
+
+#line 4
+[[vertex]] vertexOutput_0 vertexMain(uint vertex_id_0 [[vertex_id]])
 {
-    main0_out out = {};
-    if (int(gl_VertexIndex) == 0)
-    {
-        out.gl_Position = float4(-0.5, -0.5, 0.0, 1.0);
-    }
-    else
-    {
-        if (int(gl_VertexIndex) == 1)
-        {
-            out.gl_Position = float4(0.0, 0.5, 0.0, 1.0);
-        }
-        else
-        {
-            out.gl_Position = float4(0.5, -0.5, 0.0, 1.0);
-        }
-    }
-    return out;
+
+#line 4
+    vertexOutput_0 _S1 = { float4(POSITIONS_0[vertex_id_0], 0.0, 1.0) };
+    return _S1;
 }
 
