@@ -15,6 +15,7 @@ Example :: enum {
 	UboQuad,
 	TexturedModel,
 	CameraControls,
+	SnakeGame,
 }
 
 main :: proc() {
@@ -71,6 +72,8 @@ main :: proc() {
 		examples.textured_model()
 	case .CameraControls:
 		examples.camera_controls()
+	case .SnakeGame:
+	// 	examples.snake_game()
 	}
 }
 

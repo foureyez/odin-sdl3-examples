@@ -38,16 +38,16 @@ check: ## Type check and vet the Odin code
 	odin check . -vet -strict-style
 
 examples: ## List the available examples
-	@sed -n '/^Example :: enum {/,/^}/{s/[[:space:]]*\([A-Za-z]*\),/\1/p;}' main.odin
+	@sed -n '/^Example :: enum {/,/^}/{s/[[:space:]]*\([A-Za-z]*\),/\1/p;}' src/main.odin
 
 clean: ## Remove build artifacts and compiled shaders
 	rm -rf $(APP) $(APP_DEBUG) $(APP_RELEASE) *.dSYM assets/shaders/compiled
 
 $(APP): $(ODIN_SOURCES)
-	odin build . -out:$@
+	odin build src -out:$@
 
 $(APP_DEBUG): $(ODIN_SOURCES)
-	odin build . -debug -out:$@
+	odin build src -debug -out:$@
 
 $(APP_RELEASE): $(ODIN_SOURCES)
-	odin build . -o:aggressive -out:$@
+	odin build src -o:aggressive -out:$@
