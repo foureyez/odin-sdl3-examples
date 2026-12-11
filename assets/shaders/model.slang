@@ -2,18 +2,19 @@ struct UBO {
     float4x4 mvp;
 };
 
-// SDL GPU expects vertex uniform buffers in descriptor set 1 and fragment samplers in set 2 for SPIR-V
-[[vk::binding(0, 1)]] ConstantBuffer<UBO> ubo;
-[[vk::binding(0, 2)]] Sampler2D tex;
+// Resource bindings follow SDL's conventions, see compile.sh
+[[vk::binding(0, 1)]] ConstantBuffer<UBO> ubo : register(b0, space1);
+[[vk::binding(0, 2)]] Sampler2D tex : register(t0, space2);
 
 struct VertexInput {
-    [[vk::location(0)]] float3 position : POSITION;
-    [[vk::location(1)]] float2 uv : TEXCOORD0;
+    float3 position : POSITION;
+    float3 normal : NORMAL; // unused here, see litmodel.slang
+    float2 uv : TEXCOORD0;
 };
 
 struct VertexOutput {
     float4 position : SV_Position;
-    [[vk::location(0)]] float2 uv : TEXCOORD0;
+    float2 uv : TEXCOORD0;
 };
 
 [shader("vertex")]

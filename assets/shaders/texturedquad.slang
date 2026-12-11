@@ -1,14 +1,14 @@
-// SDL GPU expects fragment samplers in descriptor set 2 for SPIR-V
-[[vk::binding(0, 2)]] Sampler2D tex;
+// Resource bindings follow SDL's conventions, see compile.sh
+[[vk::binding(0, 2)]] Sampler2D tex : register(t0, space2);
 
 struct VertexInput {
-    [[vk::location(0)]] float3 position : POSITION;
-    [[vk::location(1)]] float2 uv : TEXCOORD0;
+    float3 position : POSITION;
+    float2 uv : TEXCOORD0;
 };
 
 struct VertexOutput {
     float4 position : SV_Position;
-    [[vk::location(0)]] float2 uv : TEXCOORD0;
+    float2 uv : TEXCOORD0;
 };
 
 [shader("vertex")]

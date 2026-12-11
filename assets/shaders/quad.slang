@@ -1,11 +1,11 @@
 struct VertexInput {
-    [[vk::location(0)]] float3 position : POSITION;
-    [[vk::location(1)]] float4 color : COLOR;
+    float3 position : POSITION;
+    float4 color : COLOR;
 };
 
 struct VertexOutput {
     float4 position : SV_Position;
-    [[vk::location(0)]] float4 color : COLOR;
+    float4 color : COLOR;
 };
 
 [shader("vertex")]
@@ -18,5 +18,5 @@ VertexOutput vertexMain(VertexInput input) {
 
 [shader("fragment")]
 float4 fragmentMain(VertexOutput input) : SV_Target0 {
-    return float4(1, 0, 0, 1);
+    return input.color;
 }

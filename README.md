@@ -7,15 +7,32 @@ Based on [TheSpydog/SDL_gpu_examples](https://github.com/TheSpydog/SDL_gpu_examp
 
 ## Examples
 
-| Name             | Source                                                       | Shows                                                         |
-| ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| `Clear`          | [clear_screen.odin](examples/clear_screen.odin)               | Acquiring the swapchain and clearing it to a colour           |
-| `Triangle`       | [basic_triangle.odin](examples/basic_triangle.odin)           | A graphics pipeline drawing a triangle with no vertex buffer  |
-| `Quad`           | [quad.odin](examples/quad.odin)                               | Uploading vertex and index buffers through a transfer buffer  |
-| `TexturedQuad`   | [textured_quad.odin](examples/textured_quad.odin)             | Uploading a BMP to a texture and sampling it                  |
-| `UboQuad`        | [ubo_quad.odin](examples/ubo_quad.odin)                       | Pushing a model-view-projection matrix as uniform data        |
-| `TexturedModel`  | [textured_model.odin](examples/textured_model.odin)           | Loading an OBJ model and PNG texture, with a depth buffer     |
-| `CameraControls` | [camera_controls.odin](examples/camera_controls.odin)         | Work in progress, currently the same as `TexturedModel`       |
+| Name             | Source                                                    | Shows                                                               |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
+| `Clear`          | [clear_screen.odin](src/examples/clear_screen.odin)       | Acquiring the swapchain and clearing it to a colour                 |
+| `Triangle`       | [basic_triangle.odin](src/examples/basic_triangle.odin)   | A graphics pipeline drawing a triangle with no vertex buffer        |
+| `Quad`           | [quad.odin](src/examples/quad.odin)                       | Vertex and index buffers with per-vertex colours                    |
+| `TexturedQuad`   | [textured_quad.odin](src/examples/textured_quad.odin)     | Uploading an image to a texture and sampling it                     |
+| `UboQuad`        | [ubo_quad.odin](src/examples/ubo_quad.odin)               | Pushing a model-view-projection matrix as uniform data              |
+| `TexturedModel`  | [textured_model.odin](src/examples/textured_model.odin)   | Loading an OBJ model and PNG texture, with a depth buffer           |
+| `LitModel`       | [lit_model.odin](src/examples/lit_model.odin)             | Directional lighting from mesh normals and a fragment uniform       |
+| `Instancing`     | [instancing.odin](src/examples/instancing.odin)           | Instanced draws reading per-instance data from a storage buffer     |
+| `CameraControls` | [camera_controls.odin](src/examples/camera_controls.odin) | A first person fly camera, rendered with 4x MSAA                    |
+| `Compute`        | [compute.odin](src/examples/compute.odin)                 | A compute shader writing to a storage texture blitted to the screen |
+| `TtfRender`      | [ttf_render.odin](src/examples/ttf_render.odin)           | Text rendering with SDL_ttf and the SDL 2D renderer                 |
+
+Shared helpers (pipelines, buffers, textures, frames) are in [common.odin](src/examples/common.odin),
+[gpu.odin](src/examples/gpu.odin) and [shaders.odin](src/examples/shaders.odin).
+
+## Controls
+
+| Key                         | Action                                                                 |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `R`                         | Recompile the shaders and rebuild every pipeline, without restarting   |
+| `F12`                       | Save the current frame to `screenshot.png`                             |
+| `Escape`                    | Quit                                                                   |
+| `WASD`, `Space`, `L Shift`  | Move the camera (`CameraControls`)                                     |
+| Hold right mouse button     | Look around (`CameraControls`)                                         |
 
 ## Requirements
 
@@ -37,8 +54,13 @@ make clean                        # remove build artifacts and compiled shaders
 ```
 
 The built binary takes the example name as its only argument, e.g. `./app TexturedQuad`. Compiled shaders are not
-committed, so run `make shaders` first if you launch the binary directly.
+committed, so run `make shaders` first if you launch the binary directly. Debug builds enable the GPU backend's
+validation layer.
+
+Setting `SCREENSHOT=<path>` saves frame 60 to that path and exits, e.g.
+`SCREENSHOT=out.png ./app_debug LitModel`, which is useful for checking an example without watching it.
 
 ## License
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). The bundled [Inter](https://github.com/rsms/inter) font is licensed under the
+[SIL Open Font License](assets/fonts/OFL.txt).

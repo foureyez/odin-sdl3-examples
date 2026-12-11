@@ -14,12 +14,16 @@ Example :: enum {
 	TexturedQuad,
 	UboQuad,
 	TexturedModel,
+	LitModel,
+	Instancing,
 	CameraControls,
+	Compute,
+	TtfRender,
 	SnakeGame,
 }
 
 main :: proc() {
-	context.logger = log.create_console_logger()
+	context.logger = log.create_console_logger(.Debug when ODIN_DEBUG else .Info)
 
 	tracking_allocator: mem.Tracking_Allocator
 	mem.tracking_allocator_init(&tracking_allocator, context.allocator)
@@ -40,12 +44,19 @@ main :: proc() {
 	}
 	defer sdl.Quit()
 
-	device := sdl.CreateGPUDevice({.SPIRV, .DXIL, .MSL}, false, nil) // Pass nil for sdl to auto select the correct device type (vulkan, metal, d12)
+	// Uses the SDL 2D renderer and creates its own window
+	if example_type == .TtfRender {
+		examples.ttf_render()
+		return
+	}
+
+	// Debug builds enable the backend's validation layers, which report API misuse
+	device := sdl.CreateGPUDevice({.SPIRV, .MSL}, ODIN_DEBUG, nil) // Pass nil for sdl to auto select the correct device type (vulkan, metal)
 	if device == nil {
 		log.panicf("unable to initialize gpu device, error: %s", sdl.GetError())
 	}
 
-	window := sdl.CreateWindow("sdl demo", 640, 480, {.RESIZABLE, .MAXIMIZED})
+	window := sdl.CreateWindow("sdl demo", 1280, 720, {.RESIZABLE, .MAXIMIZED, .HIGH_PIXEL_DENSITY})
 	if window == nil {
 		log.panicf("unable to initialize window, error: %s", sdl.GetError())
 	}
@@ -53,6 +64,7 @@ main :: proc() {
 	if !sdl.ClaimWindowForGPUDevice(device, window) {
 		log.panicf("unable to claim window for gpu device, error: %s", sdl.GetError())
 	}
+	log.infof("running %v on %s, press R to reload shaders, Escape to quit", example_type, sdl.GetGPUDeviceDriver(device))
 
 	examples.init(window, device)
 	defer examples.destroy()
@@ -70,8 +82,16 @@ main :: proc() {
 		examples.ubo_quad()
 	case .TexturedModel:
 		examples.textured_model()
+	case .LitModel:
+		examples.lit_model()
+	case .Instancing:
+		examples.instancing()
 	case .CameraControls:
 		examples.camera_controls()
+	case .Compute:
+		examples.compute()
+	case .TtfRender:
+		unreachable()
 	case .SnakeGame:
 	// 	examples.snake_game()
 	}

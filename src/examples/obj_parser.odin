@@ -22,10 +22,17 @@ ObjFaceIndex :: struct {
 	uv:     uint,
 }
 
+// Vertex layout shared by all OBJ based examples and their shaders.
+MeshVertex :: struct {
+	position: vec3,
+	normal:   vec3,
+	uv:       vec2,
+}
+
 // Parses a triangulated OBJ file from assets/models. Faces must specify position, uv and normal indices (`f v/vt/vn ...`).
 // Free the result with `obj_destroy`.
 obj_load :: proc(filename: string) -> ObjData {
-	path := fmt.tprintf("assets/models/%s", filename)
+	path := asset_path(fmt.tprintf("models/%s", filename))
 	data, err := os.read_entire_file(path, context.temp_allocator)
 	fmt.assertf(err == nil, "unable to read model: %s, error: %v", path, err)
 
@@ -61,21 +68,40 @@ obj_destroy :: proc(obj: ObjData) {
 	delete(obj.faces)
 }
 
-// Flattens the faces into one vertex per face corner with a matching sequential index buffer. Caller owns both slices.
-obj_to_mesh :: proc(obj: ObjData) -> (vertices: []PositionTextureVertex, indices: []u16) {
-	assert(len(obj.faces) <= int(max(u16)) + 1, "model has too many vertices for a 16-bit index buffer")
+// Builds an indexed mesh, emitting one vertex per unique position/normal/uv combination. Caller owns both slices.
+obj_to_mesh :: proc(obj: ObjData) -> (vertices: []MeshVertex, indices: []u32) {
+	unique_vertices := make([dynamic]MeshVertex)
+	indices = make([]u32, len(obj.faces))
+	vertex_indices := make(map[ObjFaceIndex]u32, allocator = context.temp_allocator)
 
-	vertices = make([]PositionTextureVertex, len(obj.faces))
-	indices = make([]u16, len(obj.faces))
 	for face, i in obj.faces {
-		uv := obj.uvs[face.uv]
-		vertices[i] = {
-			position = obj.positions[face.pos],
-			uv       = {uv.x, 1 - uv.y}, // OBJ uv origin is bottom-left, textures are top-left
+		index, found := vertex_indices[face]
+		if !found {
+			index = u32(len(unique_vertices))
+			vertex_indices[face] = index
+			uv := obj.uvs[face.uv]
+			append(
+				&unique_vertices,
+				MeshVertex {
+					position = obj.positions[face.pos],
+					normal = obj.normals[face.normal],
+					uv = {uv.x, 1 - uv.y}, // OBJ uv origin is bottom-left, textures are top-left
+				},
+			)
 		}
-		indices[i] = u16(i)
+		indices[i] = index
 	}
-	return
+	return unique_vertices[:], indices
+}
+
+// Loads an OBJ model from assets/models and uploads it as an indexed mesh.
+load_mesh :: proc(filename: string) -> Mesh {
+	obj := obj_load(filename)
+	defer obj_destroy(obj)
+	vertices, indices := obj_to_mesh(obj)
+	defer delete(vertices)
+	defer delete(indices)
+	return create_mesh(vertices, indices)
 }
 
 // Parses the next whitespace separated field in `s` as an f32.

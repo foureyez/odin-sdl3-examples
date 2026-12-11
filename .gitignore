@@ -3,3 +3,4 @@
 /app_release
 *.dSYM/
 /assets/shaders/compiled/
+/screenshot.png
