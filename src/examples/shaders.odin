@@ -5,23 +5,15 @@ import "core:fmt"
 import "core:log"
 import "core:os"
 import "core:reflect"
+import "core:slice"
+import "core:strings"
 import sdl "vendor:sdl3"
+import "../shaderc"
 
-ShaderStage :: enum {
-	Vertex,
-	Fragment,
-	Compute,
-}
-
-// Matches the file names and entry points produced by assets/shaders/compile.sh
-@(private = "file")
-STAGE_INFO := [ShaderStage]struct {
-	suffix:     string,
-	entrypoint: cstring,
-} {
-	.Vertex   = {"vert", "vertexMain"},
-	.Fragment = {"frag", "fragmentMain"},
-	.Compute  = {"comp", "computeMain"},
+// Compiles the shaders in assets/shaders that changed since they were last compiled. Returns the names of the
+// recompiled shaders, allocated with the temp allocator.
+compile_shaders :: proc() -> (compiled: []string, ok: bool) {
+	return shaderc.compile_shaders(asset_path("shaders"))
 }
 
 // The resource counts SDL needs to create a shader, read from slang's reflection output.
@@ -43,7 +35,7 @@ CompiledShader :: struct {
 }
 
 // Reads one stage of assets/shaders/<name>.slang compiled for the device's backend, allocated with the temp allocator.
-read_compiled_shader :: proc(name: string, stage: ShaderStage) -> (shader: CompiledShader, ok: bool) {
+read_compiled_shader :: proc(name: string, stage: shaderc.Stage) -> (shader: CompiledShader, ok: bool) {
 	extension: string
 	backend_formats := sdl.GetGPUShaderFormats(ctx.device)
 	switch {
@@ -56,14 +48,14 @@ read_compiled_shader :: proc(name: string, stage: ShaderStage) -> (shader: Compi
 		return
 	}
 
-	base_path := asset_path(fmt.tprintf("shaders/compiled/%s.%s", name, STAGE_INFO[stage].suffix))
+	base_path := shaderc.output_path(asset_path("shaders"), name, stage)
 	code_path := fmt.tprintf("%s.%s", base_path, extension)
 	err: os.Error
 	if shader.code, err = os.read_entire_file(code_path, context.temp_allocator); err != nil {
-		log.errorf("unable to read shader: %s, error: %v (run `make shaders`)", code_path, err)
+		log.errorf("unable to read shader: %s, error: %v", code_path, err)
 		return
 	}
-	shader.entrypoint = STAGE_INFO[stage].entrypoint
+	shader.entrypoint = strings.clone_to_cstring(shaderc.STAGE_INFO[stage].entrypoint, context.temp_allocator)
 	shader.resources = read_shader_resources(fmt.tprintf("%s.json", base_path)) or_return
 	return shader, true
 }
@@ -140,7 +132,7 @@ read_shader_resources :: proc(reflection_path: string) -> (resources: ShaderReso
 	return resources, true
 }
 
-load_shader :: proc(name: string, stage: ShaderStage) -> ^sdl.GPUShader {
+load_shader :: proc(name: string, stage: shaderc.Stage) -> ^sdl.GPUShader {
 	assert(stage != .Compute, "use create_compute_pipeline for compute shaders")
 	compiled, ok := read_compiled_shader(name, stage)
 	if !ok {
@@ -315,28 +307,31 @@ build_compute_pipeline :: proc(pipeline: ^ComputePipeline) -> bool {
 	return true
 }
 
-// Recompiles all shaders with assets/shaders/compile.sh and rebuilds every pipeline. Pipelines whose shaders fail to
+// Recompiles the shaders that changed on disk and rebuilds the pipelines using them. Pipelines whose shaders fail to
 // compile or load keep their previous version.
 reload_shaders :: proc() {
-	log.info("recompiling shaders")
-	state, _, stderr, err := os.process_exec({command = {asset_path("shaders/compile.sh")}}, context.temp_allocator)
-	if err != nil {
-		log.errorf("unable to run compile.sh, error: %v", err)
-		return
+	compiled, ok := compile_shaders()
+	if !ok {
+		log.error("some shaders failed to compile, their pipelines keep the previous version")
 	}
-	if !state.success || state.exit_code != 0 {
-		log.errorf("unable to compile shaders, keeping the previous ones:\n%s", stderr)
+	if len(compiled) == 0 {
+		log.info("no shader changes to reload")
 		return
 	}
 
 	for pipeline in ctx.pipelines {
+		if !slice.contains(compiled, pipeline.desc.shader) {
+			continue
+		}
 		if handle := build_graphics_pipeline(pipeline.desc); handle != nil {
 			sdl.ReleaseGPUGraphicsPipeline(ctx.device, pipeline.handle)
 			pipeline.handle = handle
+			log.infof("reloaded %s", pipeline.desc.shader)
 		}
 	}
 	for pipeline in ctx.compute_pipelines {
-		build_compute_pipeline(pipeline)
+		if slice.contains(compiled, pipeline.shader) && build_compute_pipeline(pipeline) {
+			log.infof("reloaded %s", pipeline.shader)
+		}
 	}
-	log.info("shaders reloaded")
 }

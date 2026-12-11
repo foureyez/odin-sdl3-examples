@@ -31,7 +31,7 @@ main :: proc() {
 	defer report_leaks(&tracking_allocator)
 
 	// Usage: app [example], e.g. `app TexturedModel`
-	example_type := Example.UboQuad
+	example_type := Example.TtfRender
 	if len(os.args) > 1 {
 		ok: bool
 		if example_type, ok = reflect.enum_from_name(Example, os.args[1]); !ok {

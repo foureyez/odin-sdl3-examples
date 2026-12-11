@@ -36,6 +36,9 @@ GPUResource :: union {
 init :: proc(window: ^sdl.Window, device: ^sdl.GPUDevice) {
 	ctx.window = window
 	ctx.device = device
+	if _, ok := compile_shaders(); !ok {
+		log.error("some shaders failed to compile, examples using them will use their last compiled version if any")
+	}
 	ctx.start_ns = sdl.GetTicksNS()
 	ctx.last_frame_ns = ctx.start_ns
 	ctx.screenshot_path = os.get_env("SCREENSHOT", context.allocator)

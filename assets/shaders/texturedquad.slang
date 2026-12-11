@@ -1,4 +1,4 @@
-// Resource bindings follow SDL's conventions, see compile.sh
+// Resource bindings follow SDL's conventions, see src/shaderc/shaderc.odin
 [[vk::binding(0, 2)]] Sampler2D tex : register(t0, space2);
 
 struct VertexInput {

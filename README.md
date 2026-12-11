@@ -45,17 +45,21 @@ Shared helpers (pipelines, buffers, textures, frames) are in [common.odin](src/e
 
 ```sh
 make                              # list all targets and examples
-make run                          # compile shaders, build and run the default example (UboQuad)
+make run                          # build and run the default example (UboQuad)
 make run EXAMPLE=TexturedModel    # ... or pick one by name
 make run-debug EXAMPLE=Quad       # same, using a debug build
-make shaders                      # compile all shaders
+make shaders                      # compile changed shaders without running the app
 make check                        # type check and vet
 make clean                        # remove build artifacts and compiled shaders
 ```
 
-The built binary takes the example name as its only argument, e.g. `./app TexturedQuad`. Compiled shaders are not
-committed, so run `make shaders` first if you launch the binary directly. Debug builds enable the GPU backend's
-validation layer.
+The built binary takes the example name as its only argument, e.g. `./app TexturedQuad`. Debug builds enable the GPU
+backend's validation layer.
+
+Shaders are compiled by [shaderc.odin](src/shaderc/shaderc.odin), which runs `slangc` on every
+`assets/shaders/*.slang` whose compiled output is missing or older than the source. The app does this on startup
+and again when you press `R`, so editing a shader and pressing `R` reloads just that shader. The compiled output is
+not committed. `./compile_shaders --force` recompiles everything.
 
 Setting `SCREENSHOT=<path>` saves frame 60 to that path and exits, e.g.
 `SCREENSHOT=out.png ./app_debug LitModel`, which is useful for checking an example without watching it.

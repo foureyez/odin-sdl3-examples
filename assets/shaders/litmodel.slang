@@ -10,7 +10,7 @@ struct Light {
     float4 ambient;   // rgb: ambient color
 };
 
-// Resource bindings follow SDL's conventions, see compile.sh
+// Resource bindings follow SDL's conventions, see src/shaderc/shaderc.odin
 [[vk::binding(0, 1)]] ConstantBuffer<Transforms> transforms : register(b0, space1);
 [[vk::binding(0, 2)]] Sampler2D tex : register(t0, space2);
 [[vk::binding(0, 3)]] ConstantBuffer<Light> light : register(b0, space3);

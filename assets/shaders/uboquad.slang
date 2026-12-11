@@ -2,7 +2,7 @@ struct UBO {
     float4x4 mvp;
 };
 
-// Resource bindings follow SDL's conventions, see compile.sh
+// Resource bindings follow SDL's conventions, see src/shaderc/shaderc.odin
 [[vk::binding(0, 1)]] ConstantBuffer<UBO> ubo : register(b0, space1);
 
 struct VertexInput {

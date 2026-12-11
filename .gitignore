@@ -1,6 +1,7 @@
 /app
 /app_debug
 /app_release
+/compile_shaders
 *.dSYM/
 /assets/shaders/compiled/
 /screenshot.png

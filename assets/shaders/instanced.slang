@@ -15,7 +15,7 @@ struct Light {
     float4 ambient;
 };
 
-// Resource bindings follow SDL's conventions, see compile.sh.
+// Resource bindings follow SDL's conventions, see src/shaderc/shaderc.odin.
 // In Metal storage buffers come after the uniform buffers, hence t1 for the first storage buffer.
 [[vk::binding(0, 1)]] ConstantBuffer<Camera> camera : register(b0, space1);
 [[vk::binding(0, 0)]] StructuredBuffer<Instance> instances : register(t1, space0);

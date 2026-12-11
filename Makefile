@@ -1,9 +1,10 @@
 APP         := app
 APP_DEBUG   := app_debug
 APP_RELEASE := app_release
+SHADERC     := compile_shaders
 EXAMPLE     ?= UboQuad
 
-ODIN_SOURCES := $(wildcard src/*.odin src/examples/*.odin)
+ODIN_SOURCES := $(wildcard src/*.odin src/*/*.odin)
 
 .DEFAULT_GOAL := help
 .PHONY: help build debug release run run-debug run-release shaders check examples clean
@@ -22,26 +23,27 @@ debug: $(APP_DEBUG) ## Build the app with debug info
 
 release: $(APP_RELEASE) ## Build the app with aggressive optimizations
 
-run: $(APP) shaders ## Run an example, e.g. make run EXAMPLE=TexturedModel
+run: $(APP) ## Run an example, e.g. make run EXAMPLE=TexturedModel
 	./$(APP) $(EXAMPLE)
 
-run-debug: $(APP_DEBUG) shaders ## Run an example from the debug build
+run-debug: $(APP_DEBUG) ## Run an example from the debug build
 	./$(APP_DEBUG) $(EXAMPLE)
 
-run-release: $(APP_RELEASE) shaders ## Run an example from the release build
+run-release: $(APP_RELEASE) ## Run an example from the release build
 	./$(APP_RELEASE) $(EXAMPLE)
 
-shaders: ## Compile all .slang shaders to SPIR-V and MSL
-	assets/shaders/compile.sh
+shaders: $(SHADERC) ## Compile changed .slang shaders (the app also does this on startup and when pressing R)
+	./$(SHADERC)
 
 check: ## Type check and vet the Odin code
 	odin check src -vet -strict-style
+	odin check tools/compile_shaders -vet -strict-style
 
 examples: ## List the available examples
 	@sed -n '/^Example :: enum {/,/^}/{s/[[:space:]]*\([A-Za-z]*\),/\1/p;}' src/main.odin
 
 clean: ## Remove build artifacts and compiled shaders
-	rm -rf $(APP) $(APP_DEBUG) $(APP_RELEASE) *.dSYM assets/shaders/compiled
+	rm -rf $(APP) $(APP_DEBUG) $(APP_RELEASE) $(SHADERC) *.dSYM assets/shaders/compiled
 
 $(APP): $(ODIN_SOURCES)
 	odin build src -out:$@
@@ -51,3 +53,6 @@ $(APP_DEBUG): $(ODIN_SOURCES)
 
 $(APP_RELEASE): $(ODIN_SOURCES)
 	odin build src -o:aggressive -out:$@
+
+$(SHADERC): tools/compile_shaders/main.odin src/shaderc/shaderc.odin
+	odin build tools/compile_shaders -out:$@

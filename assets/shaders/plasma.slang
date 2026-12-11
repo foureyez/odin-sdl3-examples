@@ -2,7 +2,7 @@ struct Params {
     float4 time_size; // x: seconds since start, zw: output size in pixels
 };
 
-// Resource bindings follow SDL's conventions for compute shaders, see compile.sh
+// Resource bindings follow SDL's conventions for compute shaders, see src/shaderc/shaderc.odin
 [[vk::binding(0, 1)]] RWTexture2D<float4> output : register(u0, space1);
 [[vk::binding(0, 2)]] ConstantBuffer<Params> params : register(b0, space2);
 
